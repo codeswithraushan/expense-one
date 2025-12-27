@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Expense Splitter{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-4xl font-bold text-gray-800">My Groups</h2>
+            <a href="/group/create" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition flex items-center gap-2">
+                <i class="fas fa-plus"></i> Create New Group
+            </a>
+        </div>
+        
+        {% if groups %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for group in groups %}
+            <div class="bg-white rounded-lg shadow-md hover:shadow-lg transition overflow-hidden">
+                <div class="gradient-bg text-white p-6">
+                    <h3 class="text-2xl font-bold">{{ group.name }}</h3>
+                    <p class="text-gray-200 text-sm mt-2">Created on {{ group.created_date[:10] }}</p>
+                </div>
+                <div class="p-6">
+                    <a href="/group/{{ group.id }}" class="inline-block w-full text-center bg-purple-600 hover:bg-purple-700 text-white py-2 rounded transition">
+                        <i class="fas fa-arrow-right mr-2"></i> View Details
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-lg shadow-md p-12 text-center">
+            <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+            <h3 class="text-2xl font-semibold text-gray-600 mb-4">No groups yet</h3>
+            <p class="text-gray-500 mb-6">Create your first group to start splitting expenses with your roommates</p>
+            <a href="/group/create" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded inline-block">
+                <i class="fas fa-plus mr-2"></i> Create Group
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

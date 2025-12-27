@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} - Expense Splitter{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-8">
+    <div class="max-w-7xl mx-auto px-4">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h2 class="text-4xl font-bold text-gray-800">{{ group.name }}</h2>
+                <p class="text-gray-500 mt-2"><i class="fas fa-users mr-2"></i>{{ members|length }} Members</p>
+            </div>
+            <div class="flex gap-3 flex-wrap justify-end">
+                <a href="/group/{{ group.id }}/add-member" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-user-plus mr-2"></i> Add Member
+                </a>
+                <a href="/group/{{ group.id }}/settle" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-handshake mr-2"></i> Settle Up
+                </a>
+                <a href="/group/{{ group.id }}/export" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-download mr-2"></i> Export CSV
+                </a>
+                <a href="/dashboard" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fas fa-arrow-left mr-2"></i> Back
+                </a>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Add Expense Form -->
+            <div class="lg:col-span-2 bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">Add New Expense</h3>
+                <form method="POST" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Amount</label>
+                            <input type="number" step="0.01" name="amount" required 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                placeholder="0.00">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-semibold mb-2">Category</label>
+                            <select name="category" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                <option value="Food">🍔 Food</option>
+                                <option value="Utilities">💡 Utilities</option>
+                                <option value="Rent">🏠 Rent</option>
+                                <option value="Entertainment">🎮 Entertainment</option>
+                                <option value="Other">📦 Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">Description</label>
+                        <input type="text" name="description" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            placeholder="e.g., Groceries, Pizza night">
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 rounded-lg transition">
+                        <i class="fas fa-plus mr-2"></i> Add Expense
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Summary Card -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">Summary</h3>
+                <div class="space-y-4 mb-6">
+                    <div class="text-center p-4 bg-purple-100 rounded-lg">
+                        <p class="text-gray-600 text-sm">Total Expenses</p>
+                        <p class="text-3xl font-bold text-purple-600">₹{{ "%.2f"|format(expenses|sum(attribute='amount')) }}</p>
+                    </div>
+                    <div class="text-center p-4 bg-blue-100 rounded-lg">
+                        <p class="text-gray-600 text-sm">Per Person (Split)</p>
+                        <p class="text-3xl font-bold text-blue-600">₹{{ "%.2f"|format((expenses|sum(attribute='amount')) / (members|length or 1)) }}</p>
+                    </div>
+                </div>
+                
+                <!-- Members List -->
+                <div class="border-t pt-4">
+                    <p class="font-semibold text-gray-700 mb-3">Members:</p>
+                    <div class="space-y-2">
+                        {% for member in members %}
+                        <div class="flex items-center gap-2 p-2 bg-gray-50 rounded">
+                            <div class="w-8 h-8 bg-purple-200 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-purple-600 text-sm"></i>
+                            </div>
+                            <span class="text-gray-700 flex-1">{{ member.username }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Balances -->
+        {% if balances %}
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Member Balances</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for member, balance in balances.items() %}
+                <div class="border rounded-lg p-4">
+                    <p class="font-semibold text-gray-700">{{ member }}</p>
+                    <p class="text-lg mt-2">
+                        {% if balance > 0.01 %}
+                            <span class="text-green-600 font-bold">+₹{{ "%.2f"|format(balance) }}</span>
+                            <span class="text-sm text-gray-500">(gets back)</span>
+                        {% elif balance < -0.01 %}
+                            <span class="text-red-600 font-bold">-₹{{ "%.2f"|format(-balance) }}</span>
+                            <span class="text-sm text-gray-500">(owes)</span>
+                        {% else %}
+                            <span class="text-gray-600 font-bold">Settled ✓</span>
+                        {% endif %}
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Expenses Table -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Expenses</h3>
+            {% if expenses %}
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-100 border-b-2 border-gray-300">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Date</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Paid By</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Amount</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Category</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Description</th>
+                            <th class="px-4 py-3 text-center font-semibold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exp in expenses %}
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-4 py-3 text-gray-600">{{ exp.date_added[:10] }}</td>
+                            <td class="px-4 py-3 font-semibold text-gray-700">{{ exp.username }}</td>
+                            <td class="px-4 py-3 text-green-600 font-semibold">₹{{ "%.2f"|format(exp.amount) }}</td>
+                            <td class="px-4 py-3 text-gray-600">{{ exp.category }}</td>
+                            <td class="px-4 py-3 text-gray-600">{{ exp.description }}</td>
+                            <td class="px-4 py-3 text-center">
+                                {% if exp.paid_by == session.user_id %}
+                                <form method="POST" action="/group/{{ group.id }}/delete/{{ exp.id }}" style="display: inline;">
+                                    <button type="submit" class="text-red-600 hover:text-red-800 transition" onclick="return confirm('Delete this expense?')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center py-8">No expenses yet. Add one to get started!</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
